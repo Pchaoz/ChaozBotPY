@@ -60,12 +60,6 @@ OWNER_ID=tu_id_de_discord
 TIMEZONE=Europe/Madrid
 BOTAVATAR=https://url-del-avatar-del-bot.gif
 MYDISCORDAVATAR=https://url-de-tu-avatar.gif
-
-# IDs de canales donde se filtra GIFs (separados por comas, sin espacios)
-GIF_FILTER_CHANNELS=765717970055856158,973193910547542057,1138932431022473276,1405643983941799989
-
-# Canal donde se anuncian los cumpleaños
-BIRTHDAY_CHANNEL_ID=765717970055856158
 ```
 
 ### 4. Configurar Supabase
@@ -101,8 +95,16 @@ insert into table_updates (id, last_update) values (1, 'N/A');
 
 ### 5. Ejecutar el bot
 
+Con Docker:
+
 ```bash
-python main.py
+docker compose up -d --build
+```
+
+O directamente:
+
+```bash
+python src/main.py
 ```
 
 ---
@@ -120,11 +122,21 @@ python main.py
 
 ### 🚫 Filtro de GIFs *(solo admins)*
 
-| Comando | Descripción |
+| Comando | Slash | Descripción |
+|---|---|---|
+| `>filtrargif <gif>` | `/filtrargif` | Añade un GIF a la lista negra (nombre o enlace) |
+| `>quitargif <gif>` | `/quitargif` | Elimina un GIF de la lista negra |
+| `>listargifs` | `/listargifs` | Muestra todos los GIFs bloqueados |
+
+### ⚙️ Configuración del servidor *(solo admins)*
+
+| Slash | Descripción |
 |---|---|
-| `>filtrargif <nombre.gif>` | Añade un GIF a la lista negra |
-| `>quitargif <nombre.gif>` | Elimina un GIF de la lista negra |
-| `>listargifs` | Muestra todos los GIFs bloqueados |
+| `/config ver` | Muestra la configuración actual |
+| `/config cumples [canal]` | Canal de avisos de cumpleaños. Sin canal, los desactiva |
+| `/config novedades [canal]` | Canal donde el bot avisa de sus actualizaciones. Sin canal, los desactiva |
+| `/config gifs_activar <canal>` | Activa el filtro de GIFs en un canal |
+| `/config gifs_desactivar <canal>` | Desactiva el filtro en un canal |
 
 ### 🛠️ Administración *(solo Owner)*
 
@@ -132,7 +144,7 @@ python main.py
 |---|---|
 | `>banporid <id> [motivo]` | Banea un usuario por su ID |
 | `>unbanporid <id>` | Desbanea un usuario por su ID |
-| `>resetSlash` | Elimina y re-sincroniza los slash commands |
+| `>resetSlash` | Vuelve a sincronizar los slash commands y borra duplicados del servidor |
 | `>reiniciarCumples` | Reinicia la tarea periódica de cumpleaños |
 
 ### 🤖 Generales
@@ -146,22 +158,17 @@ python main.py
 
 ## ⚙️ Configuración de Canales
 
-Todos los IDs de canal se gestionan desde el `.env`, sin tocar el código:
+Cada servidor elige sus canales con `/config`. Se guardan en `data/guilds.db` (SQLite), así que esa carpeta debe conservarse: `compose.yaml` ya la monta como volumen. Un servidor sin configurar no recibe avisos ni filtra GIFs.
 
-```env
-# Canales donde se aplica el filtro de GIFs (separados por comas)
-GIF_FILTER_CHANNELS=765717970055856158,973193910547542057,1138932431022473276,1405643983941799989
+Si el `.env` todavía tiene `GIF_FILTER_CHANNELS` y `BIRTHDAY_CHANNEL_ID`, se importan una sola vez al servidor al que pertenecen esos canales (el de cumpleaños se usa también para las novedades). Después se pueden borrar.
 
-# Canal donde el bot anuncia los cumpleaños
-BIRTHDAY_CHANNEL_ID=765717970055856158
-```
+> ⚠️ Los cumpleaños y la blacklist de GIFs siguen siendo **comunes a todos los servidores**; lo que es propio de cada uno son los canales.
 
-El bot los carga automáticamente al iniciar:
+---
 
-```python
-# GIF_FILTER_CHANNELS se parsea como lista de enteros desde el .env
-# BIRTHDAY_CHANNEL_ID se usa en la tarea check_birthdays
-```
+## 🚀 Publicar una versión
+
+Cambia `VERSION` en `src/version.py` y vuelve a desplegar. Al arrancar, el bot lo anuncia una sola vez en cada servidor que tenga canal de novedades. La versión actual aparece en `/info`.
 
 ---
 
@@ -170,7 +177,7 @@ El bot los carga automáticamente al iniciar:
 | Nivel | Acceso |
 |---|---|
 | **Owner** | Todos los comandos sin restricción |
-| **Administrador del servidor** | Comandos de gestión de GIFs |
+| **Administrador del servidor** | `/config` y comandos de gestión de GIFs |
 | **Usuario general** | Comandos de cumpleaños, hola e info |
 
 ---
@@ -189,7 +196,16 @@ El bot los carga automáticamente al iniciar:
 ```
 .
 ├── src/
-│   └── main.py          # Código principal del bot
+│   ├── main.py          # Arranque del bot y gestión de errores
+│   ├── settings.py      # Variables del .env
+│   ├── version.py       # Versión actual del bot
+│   ├── database.py      # Acceso a Supabase (cumpleaños y blacklist)
+│   ├── guild_config.py  # Configuración por servidor (SQLite)
+│   ├── utils.py
+│   └── cogs/            # Comandos: general, birthdays, gifs, config, admin
+├── data/                # guilds.db (se crea solo, no subir a git)
+├── Dockerfile
+├── compose.yaml
 ├── .gitignore
 ├── ChaozBotPY.code-workspace
 ├── requirements.txt     # Dependencias con versiones fijas

@@ -1,3 +1,5 @@
+import traceback
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -7,9 +9,29 @@ from version import VERSION
 
 
 @app_commands.guild_only()
-@app_commands.default_permissions(administrator=True)
 class Config(commands.GroupCog, group_name="config", group_description="Configura el bot en este servidor"):
-    """Solo slash: así Discord muestra el selector de canales y gestiona los permisos."""
+    """Solo slash: así Discord muestra el selector de canales.
+
+    No usa default_permissions porque Discord ocultaría los comandos al owner del bot
+    en los servidores donde no es administrador; el permiso se comprueba aquí.
+    """
+
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.permissions.administrator or await self.bot.is_owner(interaction.user)
+
+    async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.CheckFailure):
+            msg = "No tienes permiso para usar este comando ❌"
+        else:
+            traceback.print_exception(error)
+            msg = "Ha ocurrido un error inesperado al ejecutar el comando."
+        if interaction.response.is_done():
+            await interaction.followup.send(msg, ephemeral=True)
+        else:
+            await interaction.response.send_message(msg, ephemeral=True)
 
     @app_commands.command(name="ver", description="Muestra la configuración de este servidor")
     async def show(self, interaction: discord.Interaction):
@@ -87,4 +109,4 @@ class Config(commands.GroupCog, group_name="config", group_description="Configur
 
 
 async def setup(bot: commands.Bot):
-    await bot.add_cog(Config())
+    await bot.add_cog(Config(bot))

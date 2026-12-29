@@ -81,7 +81,6 @@ class Gifs(commands.Cog):
 
     @commands.hybrid_command(name="filtrargif", description="Añade un GIF a la lista negra")
     @app_commands.describe(gif="Nombre del archivo (ejemplo.gif) o enlace al GIF")
-    @app_commands.default_permissions(administrator=True)
     @commands.guild_only()
     @admin_or_owner()
     async def add(self, ctx: commands.Context, *, gif: str):
@@ -96,7 +95,6 @@ class Gifs(commands.Cog):
 
     @commands.hybrid_command(name="quitargif", description="Elimina un GIF de la lista negra")
     @app_commands.describe(gif="Nombre del archivo (ejemplo.gif) o enlace al GIF")
-    @app_commands.default_permissions(administrator=True)
     @commands.guild_only()
     @admin_or_owner()
     async def remove(self, ctx: commands.Context, *, gif: str):
@@ -113,7 +111,6 @@ class Gifs(commands.Cog):
         await ctx.send("GIF eliminado de la blacklist ✅")
 
     @commands.hybrid_command(name="listargifs", description="Muestra los GIFs bloqueados")
-    @app_commands.default_permissions(administrator=True)
     @commands.guild_only()
     @admin_or_owner()
     async def list_all(self, ctx: commands.Context):
